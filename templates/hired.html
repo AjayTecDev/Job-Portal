@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Hired Candidates{% endblock %}
+{% block page_title %}Hired Candidates{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-left">
+    <h2>Hired Candidates</h2>
+    <p>All successfully hired candidates — {{ hired|length }} total.</p>
+  </div>
+  <a href="{{ url_for('export_hired') }}" class="btn btn-brand">
+    <i class="bi bi-download me-1"></i> Export CSV
+  </a>
+</div>
+
+{% if hired %}
+<!-- SUMMARY CARDS -->
+{% set by_company = {} %}
+{% for h in hired %}
+  {% if h.company not in by_company %}{% set _ = by_company.update({h.company: 0}) %}{% endif %}
+{% endfor %}
+<div class="row g-3 mb-4">
+  <div class="col-sm-4">
+    <div class="stat-card">
+      <div class="icon-wrap mb-3" style="background:#dcfce7;color:#16a34a;"><i class="bi bi-person-check-fill"></i></div>
+      <div class="stat-num" style="color:#16a34a;">{{ hired|length }}</div>
+      <div class="stat-label">Total Hired</div>
+    </div>
+  </div>
+  <div class="col-sm-4">
+    <div class="stat-card">
+      <div class="icon-wrap mb-3" style="background:#eff6ff;color:#2563eb;"><i class="bi bi-briefcase-fill"></i></div>
+      <div class="stat-num" style="color:#2563eb;">{{ hired|map(attribute='job_title')|unique|list|length }}</div>
+      <div class="stat-label">Unique Roles</div>
+    </div>
+  </div>
+  <div class="col-sm-4">
+    <div class="stat-card">
+      <div class="icon-wrap mb-3" style="background:#fef3c7;color:#d97706;"><i class="bi bi-building"></i></div>
+      <div class="stat-num" style="color:#d97706;">{{ hired|map(attribute='company')|unique|list|length }}</div>
+      <div class="stat-label">Companies</div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="table-card">
+  <div class="table-header">
+    <h6><i class="bi bi-person-check-fill me-2" style="color:#16a34a;"></i>Hired List</h6>
+    <div class="search-bar">
+      <i class="bi bi-search"></i>
+      <input type="text" class="form-control form-control-sm" id="hiredSearch" placeholder="Search hired…" style="width:200px;">
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table" id="hiredTable">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Candidate</th>
+          <th>Contact</th>
+          <th>Job Title</th>
+          <th>Company</th>
+          <th>Qualification</th>
+          <th>Location</th>
+          <th>Resume</th>
+          <th>Hired Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for h in hired %}
+        <tr>
+          <td style="color:#9ca3af;font-size:12px;">{{ loop.index }}</td>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <div style="width:36px;height:36px;border-radius:9px;background:#dcfce7;color:#16a34a;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0;">
+                {{ h.full_name[0].upper() }}
+              </div>
+              <div>
+                <div style="font-size:13.5px;font-weight:600;">{{ h.full_name }}</div>
+                <div style="font-size:11.5px;color:#6b7280;">{{ h.gender or '' }}{% if h.gender and h.age %} · {% endif %}{% if h.age %}{{ h.age }} yrs{% endif %}</div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <div style="font-size:12.5px;font-weight:500;">{{ h.mobile }}</div>
+            <div style="font-size:11.5px;color:#6b7280;">{{ h.email }}</div>
+          </td>
+          <td>
+            <div style="font-weight:600;font-size:13.5px;">{{ h.job_title or '—' }}</div>
+          </td>
+          <td style="font-size:13px;">{{ h.company or '—' }}</td>
+          <td style="font-size:13px;">{{ h.qualification or '—' }}</td>
+          <td style="font-size:12.5px;color:#6b7280;"><i class="bi bi-geo-alt me-1"></i>{{ h.location or '—' }}</td>
+          <td>
+            {% if h.resume_filename %}
+            <a href="{{ url_for('serve_resume', filename=h.resume_filename) }}" target="_blank"
+               class="btn btn-sm" style="background:#f0fdf4;color:#16a34a;border-radius:7px;font-size:12px;padding:4px 9px;font-weight:600;">
+              <i class="bi bi-file-earmark-pdf-fill me-1"></i>View
+            </a>
+            {% else %}
+            <span style="color:#d1d5db;font-size:12px;">—</span>
+            {% endif %}
+          </td>
+          <td>
+            <div style="font-size:12.5px;font-weight:600;color:#16a34a;">
+              <i class="bi bi-check-circle-fill me-1"></i>
+              {{ h.hired_date[:10] if h.hired_date else '—' }}
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="9">
+            <div class="empty-state">
+              <i class="bi bi-person-check d-block"></i>
+              <p>No hired candidates yet. Start reviewing applications!</p>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.getElementById('hiredSearch').addEventListener('input', function() {
+  const q = this.value.toLowerCase();
+  document.querySelectorAll('#hiredTable tbody tr').forEach(row => {
+    row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+  });
+});
+</script>
+{% endblock %}

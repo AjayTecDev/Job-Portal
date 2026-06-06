@@ -1,0 +1,312 @@
+{% extends "base.html" %}
+{% block title %}Applicants{% endblock %}
+{% block page_title %}Hiring Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-left">
+    <h2>Hiring Management</h2>
+    <p>Review, filter and act on all applications.</p>
+  </div>
+</div>
+
+<!-- FILTERS -->
+<div class="form-card mb-4" style="padding:18px 22px;">
+  <form method="GET" class="row g-3 align-items-end">
+    <div class="col-md-4 col-lg-5">
+      <label class="form-label">Search</label>
+      <div class="search-bar">
+        <i class="bi bi-search"></i>
+        <input type="text" name="search" class="form-control" placeholder="Name, mobile, email, job title…"
+               value="{{ search }}">
+      </div>
+    </div>
+    <div class="col-md-3 col-lg-3">
+      <label class="form-label">Filter by Job</label>
+      <select name="job_filter" class="form-select">
+        <option value="">All Jobs</option>
+        {% for j in jobs %}
+        <option value="{{ j.id }}" {% if job_filter == j.id|string %}selected{% endif %}>{{ j.title }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3 col-lg-2">
+      <label class="form-label">Status</label>
+      <select name="status_filter" class="form-select">
+        <option value="">All Status</option>
+        {% for s in ['Applied', 'Under Review', 'Hired', 'Rejected'] %}
+        <option value="{{ s }}" {% if status_filter == s %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 col-lg-2">
+      <button type="submit" class="btn btn-brand w-100">
+        <i class="bi bi-funnel-fill me-1"></i>Filter
+      </button>
+    </div>
+  </form>
+</div>
+
+{% if search or job_filter or status_filter %}
+<div class="mb-3 d-flex align-items-center gap-2" style="font-size:13.5px;">
+  <span style="color:#6b7280;">Showing {{ applicants|length }} result{{ 's' if applicants|length != 1 }} for filters:</span>
+  {% if search %}<span class="badge" style="background:#ede9fe;color:#7c3aed;border-radius:6px;">Search: "{{ search }}"</span>{% endif %}
+  {% if status_filter %}<span class="badge" style="background:#fef3c7;color:#d97706;border-radius:6px;">{{ status_filter }}</span>{% endif %}
+  <a href="{{ url_for('applicants') }}" class="btn btn-sm" style="border-radius:6px;font-size:12px;background:#fee2e2;color:#dc2626;font-weight:600;">
+    <i class="bi bi-x me-1"></i>Clear
+  </a>
+</div>
+{% endif %}
+
+<!-- TABLE -->
+<div class="table-card">
+  <div class="table-header">
+    <h6><i class="bi bi-people-fill me-2" style="color:#e94560;"></i>All Applicants ({{ applicants|length }})</h6>
+    <div class="d-flex gap-2 flex-wrap">
+      {% for s, cls in [('Applied','status-applied'),('Under Review','status-review'),('Hired','status-hired'),('Rejected','status-rejected')] %}
+        {% set cnt = applicants|selectattr('status','equalto',s)|list|length %}
+        {% if cnt %}<span class="status-badge {{ cls }}" style="font-size:11px;">{{ s }}: {{ cnt }}</span>{% endif %}
+      {% endfor %}
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table" id="appTable">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Applicant</th>
+          <th>Contact</th>
+          <th>Job Applied For</th>
+          <th>Qualification</th>
+          <th>Location</th>
+          <th>Resume</th>
+          <th>Status</th>
+          <th>Applied</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in applicants %}
+        <tr>
+          <td style="color:#9ca3af;font-size:12px;">{{ loop.index }}</td>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <div style="width:36px;height:36px;border-radius:9px;background:{% if loop.index % 5 == 0 %}#eff6ff;color:#2563eb{% elif loop.index % 4 == 0 %}#dcfce7;color:#16a34a{% elif loop.index % 3 == 0 %}#fef3c7;color:#d97706{% elif loop.index % 2 == 0 %}#ede9fe;color:#7c3aed{% else %}#ffe4e6;color:#e11d48{% endif %};display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0;">
+                {{ a.full_name[0].upper() }}
+              </div>
+              <div>
+                <div style="font-size:13.5px;font-weight:600;">{{ a.full_name }}</div>
+                <div style="font-size:11.5px;color:#6b7280;">{{ a.gender or '' }}{% if a.gender and a.age %} · {% endif %}{% if a.age %}{{ a.age }} yrs{% endif %}</div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <div style="font-size:12.5px;font-weight:500;">{{ a.mobile }}</div>
+            <div style="font-size:11.5px;color:#6b7280;">{{ a.email }}</div>
+          </td>
+          <td style="font-size:13px;font-weight:500;">{{ a.job_title or '<span style="color:#9ca3af;">—</span>'|safe }}</td>
+          <td style="font-size:13px;">{{ a.qualification or '—' }}</td>
+          <td style="font-size:12.5px;color:#6b7280;"><i class="bi bi-geo-alt me-1"></i>{{ a.location or '—' }}</td>
+          <td>
+            {% if a.resume_filename %}
+            <a href="{{ url_for('serve_resume', filename=a.resume_filename) }}" target="_blank"
+               class="btn btn-sm" style="background:#f0fdf4;color:#16a34a;border-radius:7px;font-size:12px;padding:4px 9px;font-weight:600;">
+              <i class="bi bi-file-earmark-pdf-fill me-1"></i>View
+            </a>
+            {% else %}
+            <span style="color:#d1d5db;font-size:12px;">—</span>
+            {% endif %}
+          </td>
+          <td>
+            <span class="status-badge {% if a.status == 'Hired' %}status-hired{% elif a.status == 'Rejected' %}status-rejected{% elif a.status == 'Under Review' %}status-review{% else %}status-applied{% endif %}">
+              {% if a.status == 'Hired' %}<i class="bi bi-check-circle-fill"></i>
+              {% elif a.status == 'Rejected' %}<i class="bi bi-x-circle-fill"></i>
+              {% elif a.status == 'Under Review' %}<i class="bi bi-hourglass-split"></i>
+              {% else %}<i class="bi bi-send-fill"></i>{% endif %}
+              {{ a.status }}
+            </span>
+          </td>
+          <td style="font-size:12px;color:#6b7280;">{{ a.applied_date[:10] if a.applied_date else '—' }}</td>
+          <td>
+            <div class="d-flex gap-1 flex-wrap">
+              <!-- VIEW -->
+              <button class="btn btn-sm view-btn" data-id="{{ a.id }}"
+                      style="background:#eff6ff;color:#2563eb;border-radius:7px;font-size:11.5px;padding:4px 9px;font-weight:600;"
+                      title="View Details">
+                <i class="bi bi-eye-fill"></i>
+              </button>
+              <!-- HIRE -->
+              {% if a.status != 'Hired' %}
+              <form method="POST" action="{{ url_for('applicant_action', app_id=a.id) }}" style="display:inline;">
+                <input type="hidden" name="action" value="hire">
+                <button type="submit" class="btn btn-sm" style="background:#dcfce7;color:#16a34a;border-radius:7px;font-size:11.5px;padding:4px 9px;font-weight:600;" title="Hire">
+                  <i class="bi bi-person-check-fill"></i>
+                </button>
+              </form>
+              {% endif %}
+              <!-- REVIEW -->
+              {% if a.status == 'Applied' %}
+              <form method="POST" action="{{ url_for('applicant_action', app_id=a.id) }}" style="display:inline;">
+                <input type="hidden" name="action" value="review">
+                <button type="submit" class="btn btn-sm" style="background:#fef3c7;color:#d97706;border-radius:7px;font-size:11.5px;padding:4px 9px;font-weight:600;" title="Under Review">
+                  <i class="bi bi-hourglass-split"></i>
+                </button>
+              </form>
+              {% endif %}
+              <!-- REJECT -->
+              {% if a.status not in ['Rejected', 'Hired'] %}
+              <form method="POST" action="{{ url_for('applicant_action', app_id=a.id) }}" style="display:inline;">
+                <input type="hidden" name="action" value="reject">
+                <button type="submit" class="btn btn-sm" style="background:#fff3cd;color:#856404;border-radius:7px;font-size:11.5px;padding:4px 9px;font-weight:600;" title="Reject">
+                  <i class="bi bi-slash-circle-fill"></i>
+                </button>
+              </form>
+              {% endif %}
+              <!-- DELETE -->
+              <form method="POST" action="{{ url_for('applicant_action', app_id=a.id) }}"
+                    onsubmit="return confirm('Permanently delete this applicant?')" style="display:inline;">
+                <input type="hidden" name="action" value="delete">
+                <button type="submit" class="btn btn-sm" style="background:#fee2e2;color:#dc2626;border-radius:7px;font-size:11.5px;padding:4px 9px;font-weight:600;" title="Delete">
+                  <i class="bi bi-trash-fill"></i>
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="10">
+            <div class="empty-state">
+              <i class="bi bi-people d-block"></i>
+              <p>No applicants found{% if search or job_filter or status_filter %} matching your filters{% endif %}.</p>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- APPLICANT DETAILS MODAL -->
+<div class="modal fade" id="detailModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" style="font-family:'Syne',sans-serif;font-weight:700;">
+          <i class="bi bi-person-fill me-2" style="color:#e94560;"></i>Applicant Profile
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="modalBody">
+        <div class="text-center py-4">
+          <div class="spinner-border" style="color:#e94560;"></div>
+          <p class="mt-2 text-muted">Loading profile…</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Real-time search
+const searchInput = document.querySelector('input[name="search"]');
+if (searchInput && !document.querySelector('input[name="job_filter"]').value && !document.querySelector('select[name="status_filter"]').value) {
+  // Allow form-based search
+}
+
+// View details modal
+document.querySelectorAll('.view-btn').forEach(btn => {
+  btn.addEventListener('click', function() {
+    const id = this.dataset.id;
+    const modal = new bootstrap.Modal(document.getElementById('detailModal'));
+    document.getElementById('modalBody').innerHTML = `
+      <div class="text-center py-4">
+        <div class="spinner-border" style="color:#e94560;"></div>
+        <p class="mt-2 text-muted">Loading profile…</p>
+      </div>`;
+    modal.show();
+    fetch(`/applicants/${id}/details`)
+      .then(r => r.json())
+      .then(d => {
+        const statusMap = {
+          'Applied': 'status-applied',
+          'Under Review': 'status-review',
+          'Hired': 'status-hired',
+          'Rejected': 'status-rejected'
+        };
+        const statusIcon = {
+          'Applied': 'bi-send-fill',
+          'Under Review': 'bi-hourglass-split',
+          'Hired': 'bi-check-circle-fill',
+          'Rejected': 'bi-x-circle-fill'
+        };
+        document.getElementById('modalBody').innerHTML = `
+          <div class="d-flex align-items-start gap-4 mb-4">
+            <div style="width:64px;height:64px;border-radius:14px;background:#ffe4e6;color:#e11d48;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;font-family:'Syne',sans-serif;flex-shrink:0;">
+              ${d.full_name[0].toUpperCase()}
+            </div>
+            <div class="flex-1">
+              <h5 style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:4px;">${d.full_name}</h5>
+              <div class="d-flex gap-2 flex-wrap">
+                <span class="status-badge ${statusMap[d.status] || 'status-applied'}">
+                  <i class="bi ${statusIcon[d.status] || 'bi-send-fill'}"></i> ${d.status}
+                </span>
+                ${d.job_title ? `<span class="jtype jtype-fulltime">${d.job_title}</span>` : ''}
+                ${d.company ? `<span style="font-size:12px;color:#6b7280;"><i class="bi bi-building me-1"></i>${d.company}</span>` : ''}
+              </div>
+            </div>
+          </div>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <div style="background:#f8f9ff;border-radius:10px;padding:16px;">
+                <div style="font-size:11px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:#9ca3af;margin-bottom:12px;">Contact</div>
+                <div class="d-flex flex-column gap-2">
+                  <div><i class="bi bi-telephone-fill me-2" style="color:#2563eb;"></i><span style="font-size:13.5px;">${d.mobile || '—'}</span></div>
+                  <div><i class="bi bi-envelope-fill me-2" style="color:#2563eb;"></i><span style="font-size:13.5px;">${d.email || '—'}</span></div>
+                  <div><i class="bi bi-geo-alt-fill me-2" style="color:#2563eb;"></i><span style="font-size:13.5px;">${d.location || '—'}</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div style="background:#f8f9ff;border-radius:10px;padding:16px;">
+                <div style="font-size:11px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:#9ca3af;margin-bottom:12px;">Personal Info</div>
+                <div class="d-flex flex-column gap-2">
+                  <div><i class="bi bi-person-fill me-2" style="color:#7c3aed;"></i><span style="font-size:13.5px;">Gender: ${d.gender || '—'}</span></div>
+                  <div><i class="bi bi-calendar-fill me-2" style="color:#7c3aed;"></i><span style="font-size:13.5px;">Age: ${d.age || '—'} years</span></div>
+                  <div><i class="bi bi-mortarboard-fill me-2" style="color:#7c3aed;"></i><span style="font-size:13.5px;">${d.qualification || '—'}</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="col-12">
+              <div style="background:#f8f9ff;border-radius:10px;padding:16px;">
+                <div style="font-size:11px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:#9ca3af;margin-bottom:12px;">Application History</div>
+                <div class="d-flex gap-4 flex-wrap">
+                  <div><span style="font-size:11.5px;color:#9ca3af;">Applied:</span> <strong style="font-size:13px;">${d.applied_date ? d.applied_date.slice(0,10) : '—'}</strong></div>
+                  ${d.hired_date ? `<div><span style="font-size:11.5px;color:#9ca3af;">Hired:</span> <strong style="font-size:13px;color:#16a34a;">${d.hired_date.slice(0,10)}</strong></div>` : ''}
+                </div>
+              </div>
+            </div>
+            ${d.resume_filename ? `
+            <div class="col-12">
+              <a href="/uploads/resumes/${d.resume_filename}" target="_blank"
+                 class="btn btn-brand w-100" style="border-radius:10px;padding:12px;">
+                <i class="bi bi-file-earmark-pdf-fill me-2"></i>Download / View Resume
+              </a>
+            </div>` : `
+            <div class="col-12">
+              <div style="text-align:center;padding:16px;background:#f8f9ff;border-radius:10px;color:#9ca3af;font-size:13px;">
+                <i class="bi bi-file-earmark-x me-2"></i>No resume uploaded
+              </div>
+            </div>`}
+          </div>`;
+      })
+      .catch(() => {
+        document.getElementById('modalBody').innerHTML = '<div class="alert alert-danger">Failed to load applicant details.</div>';
+      });
+  });
+});
+</script>
+{% endblock %}

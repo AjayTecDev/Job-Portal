@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}{{ action }} Job{% endblock %}
+{% block page_title %}{{ action }} Job{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-left">
+    <h2>{{ action }} Job Listing</h2>
+    <p>{{ 'Fill in the details to post a new job.' if action == 'Add' else 'Update the job listing details.' }}</p>
+  </div>
+  <a href="{{ url_for('jobs') }}" class="btn btn-outline-brand">
+    <i class="bi bi-arrow-left me-1"></i> Back to Jobs
+  </a>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-xl-9">
+    <form method="POST">
+      <div class="row g-4">
+        <div class="col-12">
+          <div class="form-card">
+            <h6 class="mb-4" style="font-family:'Syne',sans-serif;font-weight:700;font-size:15px;border-bottom:1px solid #e5e7f0;padding-bottom:12px;">
+              <i class="bi bi-briefcase-fill me-2" style="color:#e94560;"></i>Basic Information
+            </h6>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Job Title <span style="color:#e94560;">*</span></label>
+                <input type="text" name="title" class="form-control" placeholder="e.g., Senior Python Developer"
+                       value="{{ job.title if job else '' }}" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Company Name <span style="color:#e94560;">*</span></label>
+                <input type="text" name="company" class="form-control" placeholder="e.g., TechCorp India"
+                       value="{{ job.company if job else '' }}" required>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">Location <span style="color:#e94560;">*</span></label>
+                <input type="text" name="location" class="form-control" placeholder="e.g., Bangalore / Remote"
+                       value="{{ job.location if job else '' }}" required>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">Salary Range</label>
+                <input type="text" name="salary" class="form-control" placeholder="e.g., ₹10-18 LPA"
+                       value="{{ job.salary if job else '' }}">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">Job Type <span style="color:#e94560;">*</span></label>
+                <select name="job_type" class="form-select" required>
+                  {% for t in ['Full-time', 'Part-time', 'Remote', 'Contract', 'Internship'] %}
+                  <option value="{{ t }}" {% if job and job.job_type == t %}selected{% endif %}>{{ t }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12">
+          <div class="form-card">
+            <h6 class="mb-4" style="font-family:'Syne',sans-serif;font-weight:700;font-size:15px;border-bottom:1px solid #e5e7f0;padding-bottom:12px;">
+              <i class="bi bi-file-text-fill me-2" style="color:#2563eb;"></i>Job Details
+            </h6>
+            <div class="mb-3">
+              <label class="form-label">Job Description</label>
+              <textarea name="description" class="form-control" rows="5"
+                        placeholder="Describe the role, responsibilities, team culture...">{{ job.description if job else '' }}</textarea>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Requirements</label>
+              <textarea name="requirements" class="form-control" rows="4"
+                        placeholder="Skills, experience, qualifications needed...">{{ job.requirements if job else '' }}</textarea>
+            </div>
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" name="is_active" id="isActive"
+                     {% if not job or job.is_active %}checked{% endif %}>
+              <label class="form-check-label" for="isActive" style="font-size:14px;font-weight:500;">
+                Active (visible on application form)
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 d-flex gap-3 justify-content-end">
+          <a href="{{ url_for('jobs') }}" class="btn btn-outline-secondary" style="border-radius:8px;font-weight:600;padding:10px 24px;">
+            Cancel
+          </a>
+          <button type="submit" class="btn btn-brand" style="padding:10px 28px;">
+            <i class="bi bi-{{ 'plus-lg' if action == 'Add' else 'check-lg' }} me-1"></i>
+            {{ 'Post Job' if action == 'Add' else 'Save Changes' }}
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Jobs{% endblock %}
+{% block page_title %}Job Listings{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-left">
+    <h2>Job Listings</h2>
+    <p>Manage all posted jobs and track applicants per role.</p>
+  </div>
+  <a href="{{ url_for('add_job') }}" class="btn btn-brand">
+    <i class="bi bi-plus-lg me-1"></i> Post New Job
+  </a>
+</div>
+
+<div class="table-card">
+  <div class="table-header">
+    <h6><i class="bi bi-briefcase-fill me-2" style="color:#2563eb;"></i>All Jobs ({{ jobs|length }})</h6>
+    <div class="search-bar">
+      <i class="bi bi-search"></i>
+      <input type="text" class="form-control form-control-sm" id="jobSearch" placeholder="Search jobs…" style="width:220px;">
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table" id="jobsTable">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Job Title</th>
+          <th>Company</th>
+          <th>Location</th>
+          <th>Type</th>
+          <th>Salary</th>
+          <th>Applicants</th>
+          <th>Status</th>
+          <th>Posted</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for j in jobs %}
+        <tr>
+          <td style="color:#9ca3af;font-size:12px;">{{ loop.index }}</td>
+          <td>
+            <div style="font-weight:600;font-size:14px;">{{ j.title }}</div>
+            <div style="font-size:11.5px;color:#6b7280;margin-top:2px;">{{ j.description[:60] + '…' if j.description and j.description|length > 60 else j.description }}</div>
+          </td>
+          <td style="font-size:13px;">{{ j.company }}</td>
+          <td style="font-size:13px;"><i class="bi bi-geo-alt me-1" style="color:#9ca3af;"></i>{{ j.location }}</td>
+          <td>
+            {% set jt = j.job_type.lower() %}
+            <span class="jtype jtype-{% if 'full' in jt %}fulltime{% elif 'part' in jt %}parttime{% elif 'remote' in jt %}remote{% elif 'contract' in jt %}contract{% else %}internship{% endif %}">
+              {{ j.job_type }}
+            </span>
+          </td>
+          <td style="font-size:13px;font-weight:500;">{{ j.salary or '—' }}</td>
+          <td>
+            <span class="status-badge status-applied">
+              <i class="bi bi-people-fill"></i> {{ j.applicant_count }}
+            </span>
+          </td>
+          <td>
+            <form method="POST" action="{{ url_for('toggle_job', job_id=j.id) }}" style="display:inline;">
+              <button type="submit" class="status-badge {{ 'status-hired' if j.is_active else 'status-rejected' }}" style="border:none;cursor:pointer;background:transparent;">
+                <i class="bi bi-{{ 'check-circle-fill' if j.is_active else 'x-circle-fill' }}"></i>
+                {{ 'Active' if j.is_active else 'Closed' }}
+              </button>
+            </form>
+          </td>
+          <td style="font-size:12px;color:#6b7280;">{{ j.posted_date[:10] if j.posted_date else '—' }}</td>
+          <td>
+            <div class="d-flex gap-1">
+              <a href="{{ url_for('edit_job', job_id=j.id) }}" class="btn btn-sm" style="background:#eff6ff;color:#2563eb;border-radius:7px;font-size:12px;padding:5px 10px;font-weight:600;" title="Edit">
+                <i class="bi bi-pencil-fill"></i>
+              </a>
+              <form method="POST" action="{{ url_for('delete_job', job_id=j.id) }}" onsubmit="return confirm('Delete this job and all its applicants?')">
+                <button type="submit" class="btn btn-sm" style="background:#fee2e2;color:#dc2626;border-radius:7px;font-size:12px;padding:5px 10px;font-weight:600;" title="Delete">
+                  <i class="bi bi-trash-fill"></i>
+                </button>
+              </form>
+              <a href="{{ url_for('applicants') }}?job_filter={{ j.id }}" class="btn btn-sm" style="background:#f0fdf4;color:#16a34a;border-radius:7px;font-size:12px;padding:5px 10px;font-weight:600;" title="View Applicants">
+                <i class="bi bi-people-fill"></i>
+              </a>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="10">
+            <div class="empty-state">
+              <i class="bi bi-briefcase d-block"></i>
+              <p>No jobs posted yet. <a href="{{ url_for('add_job') }}">Post your first job →</a></p>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.getElementById('jobSearch').addEventListener('input', function() {
+  const q = this.value.toLowerCase();
+  document.querySelectorAll('#jobsTable tbody tr').forEach(row => {
+    row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+  });
+});
+</script>
+{% endblock %}
